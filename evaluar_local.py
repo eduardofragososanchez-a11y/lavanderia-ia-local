@@ -139,8 +139,8 @@ def main():
     n = len(CASOS)
     usada = (round(mem0["libre_gb"] - mem1["libre_gb"], 1)
              if mem0["libre_gb"] is not None and mem1["libre_gb"] is not None else "n/d")
-    modelo_dir = Path(getattr(m, "ruta", "")) if hasattr(m, "ruta") else Path("")
-    tam = tam_carpeta_gb(modelo_dir) if str(modelo_dir) else None
+    # Solo se mide si el modelo tiene carpeta propia (en modo simulado no la tiene)
+    tam = tam_carpeta_gb(Path(m.ruta)) if getattr(m, "ruta", None) else None
     precision = os.getenv("PRECISION_MODELO", "INT4")
     filas = [
         ("Comportamiento", "Herramienta correcta", f"{ok_tool}/{n}", "≥ 90 %"),
@@ -161,6 +161,9 @@ def main():
                   f"fecha: {datetime.now():%Y-%m-%d %H:%M} · casos: {n}", "",
               "| Categoría | Métrica | Valor | Criterio |", "|---|---|---|---|"]
     lineas += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in filas]
+    destinos = sorted(set(bloqueados))  # solo direcciones, nunca contenido
+    if destinos:
+        lineas += ["", "Destinos de red bloqueados durante la evaluación: " + ", ".join(f"`{d}`" for d in destinos)]
     lineas += ["", "## Casos fallidos", ""]
     if fallos:
         lineas += ["| Pregunta | Herramienta esperada | Herramienta elegida | Respuesta |", "|---|---|---|---|"]
@@ -172,6 +175,8 @@ def main():
     salida = Path(f"docs/evaluacion_local_v{a.prompt}{'_simulado' if a.simulado else ''}.md")
     salida.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     print("\n" + "\n".join(lineas[4:4 + len(filas) + 2]))
+    if destinos:
+        print("Destinos de red bloqueados:", ", ".join(destinos))
     print(f"\nEscrito {salida}  ({len(fallos)} caso(s) fallido(s))")
 
 

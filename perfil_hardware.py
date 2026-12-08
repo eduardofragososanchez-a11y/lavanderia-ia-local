@@ -77,7 +77,7 @@ def main():
     print(f"Sistema:        {platform.system()} {platform.release()} | Python {platform.python_version()}")
     print(f"CPU:            {nombre_cpu()}  ({os.cpu_count()} hilos lógicos)")
     print(f"RAM:            {mem['total_gb']} GB total, {mem['libre_gb']} GB libres ahora")
-    print(f"GPU NVIDIA:     {nvidia()}   (OpenVINO no la usa)")
+    print(f"GPU NVIDIA:     {nvidia()}   (OpenVINO la lista; el modelo corre en el dispositivo declarado)")
     print("Dispositivos OpenVINO:")
     for d, n in ov.items():
         print(f"  - {d}: {n}")

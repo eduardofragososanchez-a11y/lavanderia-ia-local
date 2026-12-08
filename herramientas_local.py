@@ -15,12 +15,28 @@ cotizacion._precios_activos = precios_local.filas_activas
 
 def consultar_precios(pregunta="", **_):
     hallados = precios_local.buscar(str(pregunta))
+    if "secad" in precios_local.norm(pregunta):  # si piden secado, el precio de secado va primero
+        hallados = sorted(hallados, key=lambda x: x.get("servicio") != "secado")
     if not hallados:
         return {"coincidencias": [], "aviso": "No tengo precio de eso en la lista."}
     return {"coincidencias": hallados}
 
 
+def _resolver_piezas(piezas: str) -> str:
+    """Cambia cada nombre por el de la lista de precios si hay UNA sola coincidencia
+    (así 'borrego' -> 'Cobija con borrega'). Si hay duda, se deja tal cual para que se pregunte."""
+    salida = []
+    for parte in [p.strip() for p in piezas.split(",") if p.strip()]:
+        nombre, _, cant = parte.partition("=")
+        hallados = [h for h in precios_local.buscar(nombre) if h["servicio"] == "lavado"]
+        if len(hallados) == 1:
+            nombre = hallados[0]["prenda"]
+        salida.append(f"{nombre.strip()}={cant.strip() or '1'}")
+    return ", ".join(salida)
+
+
 def calcular_cotizacion(kilos="", piezas="", secado="no", **_):
+    piezas = _resolver_piezas(str(piezas).replace("_", " "))  # el modelo a veces escribe chamarra_acolchada
     return cotizacion.calcular_cotizacion(kilos=kilos, piezas=piezas, secado=secado)
 
 

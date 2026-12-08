@@ -31,7 +31,7 @@ copy .env.example .env
 python respaldo_local.py                          # copia a respaldo/ (requiere DATABASE_URL en .env)
 python -m venv .venv-convert
 .venv-convert\Scripts\activate
-pip install "optimum[openvino]" nncf
+pip install "optimum[openvino]" nncf datasets
 optimum-cli export openvino --model Qwen/Qwen2.5-1.5B-Instruct --weight-format int4 modelos\qwen2.5-1.5b-int4-ov
 deactivate
 ```

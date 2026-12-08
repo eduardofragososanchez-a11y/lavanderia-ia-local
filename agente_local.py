@@ -43,26 +43,29 @@ Responde SOLO con un JSON en una línea, por ejemplo: {"herramienta": "consultar
 REGLAS_V2 = """
 Reglas:
 1) El precio de UNA prenda o servicio -> consultar_precios.
-2) Totales, kilos o varias prendas -> calcular_cotizacion (nunca sumes tú).
+2) Totales, kilos o varias prendas -> calcular_cotizacion (nunca sumes tú). En kilos pon un número SOLO si el cliente dijo kilos; si no, déjalo vacío. En piezas copia cada prenda completa, tal como la dijo el cliente (sin abreviar ni quitar palabras) y con espacios, nunca con guion bajo.
 3) Horas libres -> ver_horarios.
-4) Reservar NO es posible sin conexión: usa ninguna y explica que las reservas se hacen en línea por Telegram.
-5) JSON válido, comillas dobles, sin texto antes ni después.
+4) Reservar o agendar NO es posible sin conexión: usa ninguna y explica que las reservas se hacen en línea por Telegram.
+5) Saludos, agradecimientos o preguntas generales (qué servicios hay, cómo funciona) -> ninguna, con una respuesta breve. No uses ver_horarios si no piden horas.
+6) JSON válido, comillas dobles, sin texto antes ni después.
 Ejemplos:
-Cliente: ¿cuánto cuesta una cobija?
-{"herramienta": "consultar_precios", "args": {"pregunta": "cobija"}}
-Cliente: cotiza 12 kilos con secado y una cobija
-{"herramienta": "calcular_cotizacion", "args": {"kilos": "12", "piezas": "cobija=1", "secado": "si"}}
-Cliente: dos almohadas y una chamarra acolchada, ¿cuánto es?
-{"herramienta": "calcular_cotizacion", "args": {"kilos": "", "piezas": "almohada=2, chamarra acolchada=1", "secado": "no"}}
-Cliente: ¿qué horas hay libres pasado mañana para lavar y secar?
-{"herramienta": "ver_horarios", "args": {"servicio": "lavado_secado", "dia": "pasado"}}
-Cliente: quiero reservar mañana a las 11
-{"herramienta": "ninguna", "respuesta": "Sin conexión no puedo reservar; las reservas se hacen en línea por Telegram."}"""
+Cliente: ¿cuánto vale lavar un cojín?
+{"herramienta": "consultar_precios", "args": {"pregunta": "cojín"}}
+Cliente: cotiza 7 kilos sin secado, un mantel y una sudadera
+{"herramienta": "calcular_cotizacion", "args": {"kilos": "7", "piezas": "mantel=1, sudadera=1", "secado": "no"}}
+Cliente: ¿hay lugar el día después de mañana para lavado?
+{"herramienta": "ver_horarios", "args": {"servicio": "lavado", "dia": "pasado"}}
+Cliente: agéndame una lavada para mañana en la tarde
+{"herramienta": "ninguna", "respuesta": "Sin conexión no puedo reservar; las reservas se hacen en línea por Telegram."}
+Cliente: buenas tardes, ¿cómo funciona esto?
+{"herramienta": "ninguna", "respuesta": "Hola, te ayudo con precios, cotizaciones y horarios libres de lavado y secado."}"""
 
 SISTEMA_ROUTER = CATALOGO + (REGLAS_V2 if PROMPT_VERSION == "2" else "")
 
 SISTEMA_REDACTAR = ("Eres el asistente de una lavandería. Responde en español, breve y amable, "
-                    "usando SOLO los datos dados. Copia las cifras exactamente; no inventes nada.")
+                    "usando SOLO los datos dados. Copia las cifras exactamente; no inventes nada."
+                    + (" Si los datos traen coincidencias, total u horas, ESA es la respuesta: "
+                       "nunca digas que no tienes información." if PROMPT_VERSION == "2" else ""))
 
 
 class Estado(TypedDict, total=False):
@@ -169,9 +172,34 @@ def tras_razonar(state: Estado):
     return "guardar" if state["llamada"]["herramienta"] == "ninguna" else "ejecutar"
 
 
+def validar_args(herramienta: str, args: dict, mensaje: str) -> dict:
+    """Ajuste (PROMPT_VERSION=2): el modelo pequeño inventa o recorta argumentos; se contrastan con lo que escribió el cliente."""
+    args = dict(args)
+    norm = hl.precios_local.norm
+    msg = norm(mensaje)
+    if herramienta == "calcular_cotizacion":
+        if not re.search(r"\bkg\b|kilo", msg):
+            args["kilos"] = ""  # sin kilos en el mensaje, no se aceptan kilos
+        # solo se conservan las prendas que el cliente nombró (aunque cambie 'borrega' por 'borrego')
+        piezas = []
+        for parte in [x.strip() for x in str(args.get("piezas", "")).split(",") if x.strip()]:
+            palabras = [w for w in re.findall(r"[a-z0-9]+", norm(parte.split("=")[0])) if len(w) >= 4]
+            if any(w[:5] in msg for w in palabras):
+                piezas.append(parte)
+        args["piezas"] = ", ".join(piezas)
+        if "secad" in msg:  # el modelo a veces omite el secado que el cliente pidió
+            args["secado"] = "no" if re.search(r"sin\s+secad", msg) else "si"
+    elif herramienta == "consultar_precios":
+        if "secad" in msg and "secad" not in norm(str(args.get("pregunta", ""))):
+            args["pregunta"] = f"{args.get('pregunta', '')} secado".strip()
+    return args
+
+
 def ejecutar(state: Estado):
     ll = state["llamada"]
     t0 = time.perf_counter()
+    if PROMPT_VERSION == "2":
+        ll["args"] = validar_args(ll["herramienta"], ll["args"], state["mensaje"])
     try:
         res = hl.FUNCIONES[ll["herramienta"]](**ll["args"])
         ok = True
@@ -183,20 +211,50 @@ def ejecutar(state: Estado):
     return {"resultado": res}
 
 
+def _numeros(obj):
+    if isinstance(obj, bool):
+        return
+    if isinstance(obj, (int, float)):
+        yield float(obj)
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            yield from _numeros(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            yield from _numeros(v)
+
+
+def _montos_ajenos(texto: str, res: dict) -> bool:
+    """True si el texto trae algún monto '$...' que no está en los datos de la herramienta."""
+    permitidos = set(_numeros(res))
+    for m in re.findall(r"\$\s*(\d[\d,]*(?:\.\d+)?)", texto):
+        try:
+            if float(m.replace(",", "")) not in permitidos:
+                return True
+        except ValueError:
+            pass
+    return False
+
+
 def garantizar_cifras(texto: str, res: dict, nombre: str) -> str:
-    """Ajuste (PROMPT_VERSION=2): si el modelo omite o cambia las cifras, se añaden las reales."""
+    """Ajuste (PROMPT_VERSION=2): si la respuesta no trae la cifra real de la herramienta
+    (la omite, la cambia o dice que no hay datos), se sustituye por una frase con los datos reales."""
+    if _montos_ajenos(texto, res):  # cifras en pesos que no vienen de la herramienta (p. ej. un IVA inventado)
+        texto = ""
     if res.get("total") is not None:
         cifra = f"{res['total']:g}"
         if cifra not in texto.replace(",", ""):
-            texto += f" Total: ${cifra}."
+            det = ", ".join(f"{d.get('concepto', '')} x{d.get('cantidad', '')} ${d.get('subtotal', 0):g}"
+                            for d in res.get("desglose", []))
+            texto = f"Total: ${cifra}." + (f" Detalle: {det}." if det else "")
     elif res.get("coincidencias"):
         precios = [f"{x['precio']:g}" for x in res["coincidencias"]]
-        if not any(p in texto for p in precios):
-            x = res["coincidencias"][0]
-            texto += f" {x['prenda']}: ${x['precio']:g} por {x['unidad']}."
+        if precios[0] not in texto:  # el primero es la mejor coincidencia
+            texto = "; ".join(f"{x['prenda']}: ${x['precio']:g} por {x['unidad']}"
+                              for x in res["coincidencias"][:3]) + "."
     elif res.get("horas_libres"):
         if not any(h in texto for h in res["horas_libres"]):
-            texto += " Horas libres: " + ", ".join(res["horas_libres"][:8]) + "."
+            texto = "Horas libres: " + ", ".join(res["horas_libres"][:8]) + "."
     return texto
 
 

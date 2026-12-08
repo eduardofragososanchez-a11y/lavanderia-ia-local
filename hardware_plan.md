@@ -6,7 +6,7 @@
 | CPU | Intel Core 5 210H (8 núcleos, 12 hilos) | Administrador de tareas / `python perfil_hardware.py` |
 | RAM | 15.6 GB (≈ 87 % en uso con apps abiertas) | idem |
 | GPU integrada | Intel (iGPU) | idem |
-| GPU dedicada | NVIDIA (no la usa OpenVINO) | idem |
+| GPU dedicada | NVIDIA RTX 3050 6 GB (OpenVINO la lista como GPU.1; no se usa, el modelo corre en CPU) | idem |
 | NPU | no disponible | `perfil_hardware.py` |
 
 ## 2. Arquitectura declarada: TOTALMENTE LOCAL
