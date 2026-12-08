@@ -1,0 +1,10 @@
+# Dependencias del agente local (sin Gemini, Supabase ni servicios en la nube).
+# El modelo se convierte aparte con optimum[openvino] y nncf en .venv-convert (ver README).
+langgraph>=1.0
+fastapi>=0.110
+uvicorn>=0.30
+python-dotenv>=1.0
+psycopg[binary]>=3.1     # solo respaldo_local.py (con red, una vez)
+tzdata                   # zonas horarias en Windows
+openvino-genai>=2026.0
+cyclonedx-bom
