@@ -27,7 +27,8 @@ Solo lectura: no reserva sin conexión (las reservas requieren la base en línea
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements-local.txt
-copy .env.example .env
+opt_in_out --opt_out                              # desactiva la telemetría de OpenVINO (obligatorio)
+copy .env.example .env                            # edita .env: AUDIT_SALT y DATABASE_URL (solo para el respaldo)
 python respaldo_local.py                          # copia a respaldo/ (requiere DATABASE_URL en .env)
 python -m venv .venv-convert
 .venv-convert\Scripts\activate

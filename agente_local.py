@@ -64,7 +64,8 @@ SISTEMA_ROUTER = CATALOGO + (REGLAS_V2 if PROMPT_VERSION == "2" else "")
 
 SISTEMA_REDACTAR = ("Eres el asistente de una lavandería. Responde en español, breve y amable, "
                     "usando SOLO los datos dados. Copia las cifras exactamente; no inventes nada."
-                    + (" Si los datos traen coincidencias, total u horas, ESA es la respuesta: "
+                    + (" Los precios son en pesos mexicanos (MXN); nunca menciones otra moneda. "
+                       "Si los datos traen coincidencias, total u horas, ESA es la respuesta: "
                        "nunca digas que no tienes información." if PROMPT_VERSION == "2" else ""))
 
 
@@ -239,6 +240,8 @@ def _montos_ajenos(texto: str, res: dict) -> bool:
 def garantizar_cifras(texto: str, res: dict, nombre: str) -> str:
     """Ajuste (PROMPT_VERSION=2): si la respuesta no trae la cifra real de la herramienta
     (la omite, la cambia o dice que no hay datos), se sustituye por una frase con los datos reales."""
+    if re.search(r"euro|d[oó]lar|\busd\b|\beur\b", texto, re.I):  # los precios son siempre en pesos
+        texto = ""
     if _montos_ajenos(texto, res):  # cifras en pesos que no vienen de la herramienta (p. ej. un IVA inventado)
         texto = ""
     if res.get("total") is not None:
@@ -246,11 +249,11 @@ def garantizar_cifras(texto: str, res: dict, nombre: str) -> str:
         if cifra not in texto.replace(",", ""):
             det = ", ".join(f"{d.get('concepto', '')} x{d.get('cantidad', '')} ${d.get('subtotal', 0):g}"
                             for d in res.get("desglose", []))
-            texto = f"Total: ${cifra}." + (f" Detalle: {det}." if det else "")
+            texto = f"Total: ${cifra} MXN." + (f" Detalle: {det}." if det else "")
     elif res.get("coincidencias"):
         precios = [f"{x['precio']:g}" for x in res["coincidencias"]]
         if precios[0] not in texto:  # el primero es la mejor coincidencia
-            texto = "; ".join(f"{x['prenda']}: ${x['precio']:g} por {x['unidad']}"
+            texto = "; ".join(f"{x['prenda']}: ${x['precio']:g} MXN por {x['unidad']}"
                               for x in res["coincidencias"][:3]) + "."
     elif res.get("horas_libres"):
         if not any(h in texto for h in res["horas_libres"]):
