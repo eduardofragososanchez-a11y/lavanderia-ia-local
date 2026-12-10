@@ -30,11 +30,12 @@ def versionados() -> list[str]:
 
 
 def sha256(ruta: str) -> str:
-    h = hashlib.sha256()
-    with open(ruta, "rb") as f:
-        for bloque in iter(lambda: f.read(1 << 20), b""):
-            h.update(bloque)
-    return h.hexdigest()
+    """SHA-256 del archivo. En los de texto se normaliza CRLF a LF para que el resultado
+    no dependa de cómo git convirtió los saltos de línea al clonar en Windows o Linux."""
+    datos = Path(ruta).read_bytes()
+    if b"\0" not in datos:
+        datos = datos.replace(b"\r\n", b"\n")
+    return hashlib.sha256(datos).hexdigest()
 
 
 def literal(archivo: str, nombre: str):
