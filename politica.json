@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "descripcion": "Política del agente local como configuración. Lo bloqueado lo comprueba verificar_paquete.py; lo ajustable se cambia en .env.",
+  "bloqueado": {
+    "host_servicio": "127.0.0.1",
+    "acceso_desde_red": "solo con API_KEY_LOCAL (servidor_local.py no arranca sin ella)",
+    "conexiones_externas_desde_python": 0,
+    "servicios_en_la_nube": [],
+    "telemetria_openvino": "desactivada (opt_in_out --opt_out)",
+    "herramientas_permitidas": ["consultar_precios", "calcular_cotizacion", "ver_horarios"],
+    "reservas_sin_conexion": false,
+    "campos_prohibidos_en_logs": ["mensaje", "texto", "respuesta", "pregunta", "nombre", "telefono", "args", "resultado"],
+    "chat_en_logs": "solo huella SHA-256 con sal",
+    "no_versionar": [".env", "modelos/", "respaldo/", "logs/"],
+    "extensiones_de_modelo_no_versionadas": [".bin", ".safetensors", ".gguf", ".onnx"],
+    "valores_vacios_en_env_example": ["API_KEY_LOCAL", "DATABASE_URL"]
+  },
+  "ajustable": {
+    "DISPOSITIVO_OV": {"valor": "CPU", "opciones": ["CPU", "GPU"], "nota": "GPU no se ha probado"},
+    "PRECISION_MODELO": {"valor": "INT4"},
+    "PROMPT_VERSION": {"valor": "2", "opciones": ["1", "2"]},
+    "PUERTO_LOCAL": {"valor": 8000},
+    "MODELO_LOCAL_DIR": {"valor": "modelos/qwen2.5-1.5b-int4-ov"},
+    "RESPALDO_DIR": {"valor": "respaldo"},
+    "PRECIOS_CSV": {"valor": "precios.csv"},
+    "ZONA_HORARIA": {"valor": "America/Mexico_City"},
+    "TRAZA": {"valor": "1", "opciones": ["0", "1"]}
+  }
+}

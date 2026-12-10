@@ -20,7 +20,8 @@ Solo lectura: no reserva sin conexión (las reservas requieren la base en línea
 | `perfil_hardware.py` | Perfil del equipo |
 | `respaldo_local.py` | Copia de horarios y reservas desde la base en línea a `respaldo/` |
 | `evaluar_local.py` | Evaluación antes y después |
-
+| `SOVEREIGNTY.md`, `politica.json` | Decisión de liberación y política (bloqueado / ajustable) |
+| `verificar_paquete.py` | Verifica la política y genera `SHA256SUMS.txt` |
 ## Pasos (con red, una sola vez)
 
 ```
@@ -50,14 +51,23 @@ python servidor_local.py                  # 127.0.0.1:8000
 netstat -ano | findstr :8000
 python auditoria.py 20                    # últimos eventos
 cyclonedx-py environment --of JSON -o sbom.json
+
+python verificar_paquete.py               # política + SHA256SUMS.txt
+
+python verificar_paquete.py               # política + SHA256SUMS.txt
 ```
 
 ## Evaluación (antes y después)
 
 ```
-python evaluar_local.py --simulado       # prueba el cableado, sin modelo
+python evaluar_local.py 
+| `SOVEREIGNTY.md`, `politica.json` | Decisión de liberación y política (bloqueado / ajustable) |
+| `verificar_paquete.py` | Verifica la política y genera `SHA256SUMS.txt` |
+--simulado       # prueba el cableado, sin modelo
 python evaluar_local.py --prompt 1       # antes  -> docs/evaluacion_local_v1.md
 python evaluar_local.py --prompt 2       # después -> docs/evaluacion_local_v2.md
 ```
 
 Las tablas de 4 categorías (comportamiento, localidad, hardware, runtime) y el caso fallido con su ajuste quedan en `docs/`.
+
+

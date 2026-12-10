@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph ACTUAL["Sistema actual (en línea)"]
+    direction LR
+    A1[Cliente en Telegram] --> A2[n8n Cloud]
+    A2 --> A3[Agente FastAPI en Render]
+    A3 --> A4[Gemini API]
+    A3 --> A5[(Supabase)]
+    A3 --> A6[Servidor MCP en Render]
+    A2 --> A7[Google Calendar]
+  end
+  subgraph LOCAL["Sistema propuesto (inferencia local, offline-capable)"]
+    direction LR
+    L1[Solicitud 127.0.0.1:8000 o consola] --> L2[observar]
+    L2 --> L3[razonar<br/>OpenVINO GenAI · Qwen2.5-1.5B INT4 · CPU]
+    L3 --> L4[validar argumentos]
+    L4 --> L5[ejecutar herramienta]
+    L5 --> L6[(precios.csv)]
+    L5 --> L7[(respaldo/*.csv)]
+    L5 --> L8[redactar<br/>mismo modelo local]
+    L8 --> L9[garantizar cifras y moneda]
+    L9 --> L10[guardar memoria en proceso]
+    L3 -.-> L11[auditoria.jsonl<br/>sin texto, chat con huella]
+    L5 -.-> L11
+  end
+  ACTUAL ~~~ LOCAL
