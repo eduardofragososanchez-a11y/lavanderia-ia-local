@@ -261,6 +261,14 @@ def garantizar_cifras(texto: str, res: dict, nombre: str) -> str:
     return texto
 
 
+def anexar_fecha_respaldo(texto: str, res: dict, nombre: str) -> str:
+    """Respuestas de horarios: agrega siempre la fecha del respaldo (dato de la herramienta, no del modelo)."""
+    fecha = res.get("datos_del_respaldo")
+    if nombre == "ver_horarios" and fecha and str(fecha) not in texto:
+        texto = texto.rstrip() + f" Datos del respaldo local al {fecha}."
+    return texto
+
+
 def redactar(state: Estado):
     met = dict(state["metricas"])
     res = state["resultado"] or {}
@@ -274,6 +282,7 @@ def redactar(state: Estado):
     texto = r["texto"] or "No pude redactar la respuesta."
     if PROMPT_VERSION == "2":
         texto = garantizar_cifras(texto, res, state["llamada"]["herramienta"])
+    texto = anexar_fecha_respaldo(texto, res, state["llamada"]["herramienta"])
     _t("redactar", f"{r['ms']} ms")
     return {"respuesta": texto, "metricas": met}
 

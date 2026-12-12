@@ -63,8 +63,8 @@ El SBOM describe el entorno donde corre el agente. Incluye `cyclonedx-bom`, que 
 | Cifra correcta | 4/9 | 9/9 | 100 % |
 | JSON válido al primer intento | 13/13 | 13/13 | ≥ 90 % |
 | Intentos de conexión externa | 2 (telemetría) → 0 al desactivarla | 0 | 0 |
-| Latencia mediana | 4.7 s | 7.1 s | ≤ 10 s |
-| Latencia p95 | 9.1 s | 11.7 s | ≤ 20 s |
+| Latencia mediana | 4.7 s | 6.4 s | ≤ 10 s |
+| Latencia p95 | 9.1 s | 11.5 s | ≤ 20 s |
 
 La latencia subió porque el prompt v2 es más largo. La mejora vino sobre todo de validaciones en código y no del prompt: con un modelo de 1.5B hay que validar lo que genera.
 

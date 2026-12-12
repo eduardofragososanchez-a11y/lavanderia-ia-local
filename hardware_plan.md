@@ -36,15 +36,15 @@ servidor_local.py (FastAPI) escucha en 127.0.0.1:8000
 | Concepto | Valor |
 |---|---|
 | Modelo Qwen2.5-1.5B-Instruct INT4 en disco | 0.94 GB |
-| RAM consumida durante la evaluación | ≈ 2.1 GB |
+| RAM consumida durante la evaluación | ≈ 1.5 GB |
 | RAM total del equipo | 15.6 GB |
 Hay margen, pero conviene cerrar navegador y apps pesadas antes de medir.
 
 ## 6. Rendimiento medido (evaluación v2, 13 solicitudes)
 | Métrica | Valor | Criterio |
 |---|---|---|
-| Latencia mediana | 7.1 s | ≤ 10 s |
-| Latencia p95 | 11.7 s | ≤ 20 s |
+| Latencia mediana | 6.4 s | ≤ 10 s |
+| Latencia p95 | 11.5 s | ≤ 20 s |
 La primera solicitud tarda más porque incluye la carga del modelo (14.6 s en la prueba sin red).
 
 ## 7. Puertos
@@ -79,4 +79,4 @@ Ambos tamaños se midieron con la misma unidad (2³⁰ bytes).
 Se usa GenAI porque el agente es un solo proceso con un solo modelo y no requiere exponer un puerto adicional para la inferencia.
 
 ## 10. Opción en la nube si la memoria no alcanzara
-Si la RAM libre fuera menor que la consumida en la evaluación (≈ 2.1 GB), el mismo sistema puede operar en su modo en línea (repositorio [lavanderia-ia](https://github.com/eduardofragososanchez-a11y/lavanderia-ia): Gemini API, Supabase, n8n y Telegram). En ese modo las preguntas salen del equipo hacia esos servicios.
+Si la RAM libre fuera menor que la consumida en la evaluación (≈ 1.5 GB), el mismo sistema puede operar en su modo en línea (repositorio [lavanderia-ia](https://github.com/eduardofragososanchez-a11y/lavanderia-ia): Gemini API, Supabase, n8n y Telegram). En ese modo las preguntas salen del equipo hacia esos servicios.
